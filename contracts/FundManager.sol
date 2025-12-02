@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.28;
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+contract FundManager {
+    struct Fund {
+        address depositor;
+        uint256 amount;
+        uint256 timestamp;
+        address token;
+    }
+    struct UserInfo {
+        address user;
+        address[] tokens;
+    }
+    mapping(address => mapping(address => uint256)) public balanceOf;
+    mapping(address => address[]) public userTokens;
+    mapping(address => mapping(address => bool)) public hasToken;
+    mapping(address => UserInfo) public userInfo;
+    Fund[] public fundHistory;
+
+    receive() external payable {}
+
+    /**
+     * @dev Allows users to deposit funds into the contract.
+     */
+    function depositFunds(Fund memory args) external payable {
+        require(args.amount > 0, "Amount must be > 0");
+
+        // Transfer token into the contract
+        IERC20(args.token).transferFrom(msg.sender, address(this), args.amount);
+
+        // Update user-token balance
+        balanceOf[msg.sender][args.token] += args.amount;
+
+        // Track token for user (only once)
+        if (!hasToken[msg.sender][args.token]) {
+            userTokens[msg.sender].push(args.token);
+            hasToken[msg.sender][args.token] = true;
+            userInfo[msg.sender].tokens.push(args.token);
+        }
+
+        // Log deposit record
+        fundHistory.push(
+            Fund({
+                depositor: msg.sender,
+                amount: args.amount,
+                timestamp: block.timestamp,
+                token: args.token
+            })
+        );
+    }
+}
