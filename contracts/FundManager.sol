@@ -6,7 +6,6 @@ contract FundManager {
     struct Fund {
         address depositor;
         uint256 amount;
-        uint256 timestamp;
         address token;
     }
     struct UserInfo {
@@ -52,13 +51,12 @@ contract FundManager {
             Fund({
                 depositor: msg.sender,
                 amount: args.amount,
-                timestamp: block.timestamp,
                 token: args.token
             })
         );
     }
 
-    function giveallowance(
+    function giveAllowance(
         address token,
         address spender,
         uint256 amount
@@ -88,5 +86,8 @@ contract FundManager {
         balanceOf[user][token] -= amount;
 
         IERC20(token).transfer(msg.sender, amount);
+    }
+    function getUserBalance(address user, address token) external view returns (uint256) {
+        return balanceOf[user][token];
     }
 }
