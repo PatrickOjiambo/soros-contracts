@@ -52,4 +52,13 @@ contract FundManager {
     function giveallowance(address token, address spender, uint256 amount) external {
         IERC20(token).approve(spender, amount);
     }
+    function withdrawFunds(address token, uint256 amount) external {
+        require(balanceOf[msg.sender][token] >= amount, "Insufficient balance");
+
+        // Update user-token balance
+        balanceOf[msg.sender][token] -= amount;
+
+        // Transfer token back to the user
+        IERC20(token).transfer(msg.sender, amount);
+    }
 }
