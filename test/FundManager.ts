@@ -61,5 +61,23 @@ describe("FundManager", function(){
             expect(userBalance).to.equal(depositAmount - withdrawAmount);
             expect(contractBalance).to.equal(depositAmount - withdrawAmount);
         })
+        it("Should not allow a user to withdraw more than their balance", async function(){
+            const { fundManager, user, sampleToken } = await loadFixture(deployFundManagerFixture);
+            const depositAmount = BigInt(1000);
+            const withdrawAmount = BigInt(1500);
+            await sampleToken.write.transfer([user.account.address, depositAmount]);
+            await sampleToken.write.approve([fundManager.address, depositAmount], {
+                account: user.account,
+            });
+            await fundManager.write.depositFunds([{depositor: user.account.address, amount: depositAmount, token: sampleToken.address}], {
+                account: user.account
+            });
+            // Attempt to withdraw more than balance
+            await expect(
+                fundManager.write.withdrawFunds([sampleToken.address, withdrawAmount], {
+                    account: user.account
+                })
+            ).to.be.rejectedWith("Insufficient balance");
+        })
 })
 })
