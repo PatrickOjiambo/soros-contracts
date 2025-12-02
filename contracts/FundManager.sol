@@ -49,4 +49,7 @@ contract FundManager {
             })
         );
     }
+    function giveallowance(address token, address spender, uint256 amount) external {
+        IERC20(token).approve(spender, amount);
+    }
 }
