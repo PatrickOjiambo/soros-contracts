@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
 contract FundManager {
     struct Fund {
         address depositor;
@@ -17,8 +18,15 @@ contract FundManager {
     mapping(address => mapping(address => bool)) public hasToken;
     mapping(address => UserInfo) public userInfo;
     Fund[] public fundHistory;
+    address public creator;
 
-    receive() external payable {}
+    constructor() {
+        creator = msg.sender;
+    }
+
+    function isCreator(address addr) external view returns (bool) {
+        return addr == creator;
+    }
 
     /**
      * @dev Allows users to deposit funds into the contract.
@@ -49,9 +57,15 @@ contract FundManager {
             })
         );
     }
-    function giveallowance(address token, address spender, uint256 amount) external {
+
+    function giveallowance(
+        address token,
+        address spender,
+        uint256 amount
+    ) external {
         IERC20(token).approve(spender, amount);
     }
+
     function withdrawFunds(address token, uint256 amount) external {
         require(balanceOf[msg.sender][token] >= amount, "Insufficient balance");
 
@@ -59,6 +73,20 @@ contract FundManager {
         balanceOf[msg.sender][token] -= amount;
 
         // Transfer token back to the user
+        IERC20(token).transfer(msg.sender, amount);
+    }
+
+    function fundUserTrade(
+        address user,
+        address token,
+        uint256 amount
+    ) external {
+        require(this.isCreator(msg.sender), "Only creator can fund trades");
+        require(balanceOf[user][token] >= amount, "Insufficient balance");
+
+        // Update user-token balance
+        balanceOf[user][token] -= amount;
+
         IERC20(token).transfer(msg.sender, amount);
     }
 }
